@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizador de Escalas do Ministério</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Cor de destaque principal alterada de Indigo para Teal */
+        .schedule-cell {
+            min-width: 150px;
+            max-width: 250px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="app-container" class="max-w-6xl mx-auto bg-white shadow-2xl rounded-xl p-6 md:p-10">
+        
+        <!-- CABEÇALHO E LOGO -->
+        <header class="mb-8 border-b pb-4">
+            <div class="flex justify-between items-start">
+                
+                <!-- Títulos -->
+                <div class="pr-4">
+                    <!-- Título (Cor Principal: Teal-700) -->
+                    <h1 class="text-4xl font-extrabold text-teal-700 mb-2">Organizador de Escalas</h1>
+                    <p class="text-gray-500 mb-4">Escala detalhada por função (Teclado, Projeção, Mesa, etc.).</p>
+                </div>
+                
+                <!-- Logo Container (Canto Superior Direito) -->
+                <div id="logo-container" class="ml-4 flex-shrink-0">
+                    <img id="ministry-logo" 
+                         src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0VBUXXWKyiWL5qsa6vUncaTi8gFh0eTDH3A&s" 
+                         alt="Logo do Ministério" 
+                         class="w-20 h-20 object-contain rounded-xl border border-gray-300 shadow-md p-1">
+                </div>
+            </div>
+            
+            <!-- Status de Conexão -->
+            <div id="auth-status" class="text-sm font-medium text-gray-600 flex items-center mt-4">
+                <div class="h-3 w-3 rounded-full bg-green-500 mr-2 animate-pulse"></div>
+                <span id="user-id-display">Conectando...</span>
+            </div>
+        </header>
+
+        <!-- FORMULÁRIO (Fundo de Destaque: Teal-50) -->
+        <div class="bg-teal-50 p-6 rounded-lg mb-8 shadow-inner">
+            <!-- Título do Formulário (Cor Principal: Teal-600) -->
+            <h2 class="text-2xl font-semibold text-teal-600 mb-4">Atualizar Escala</h2>
+            <form id="update-form" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                
+                <!-- Ministério Select -->
+                <div>
+                    <label for="ministry-select" class="block text-sm font-medium text-gray-700">Ministério</label>
+                    <select id="ministry-select" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-teal-500 focus:border-teal-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="louvor">Louvor</option>
+                        <option value="midia">Mídia</option>
+                        <option value="som">Som</option>
+                    </select>
+                </div>
+
+                <!-- Dia do Culto Select -->
+                <div>
+                    <label for="day-select" class="block text-sm font-medium text-gray-700">Dia do Culto</label>
+                    <select id="day-select" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-teal-500 focus:border-teal-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="terca">Terça-feira</option>
+                        <option value="quinta">Quinta-feira</option>
+                        <option value="domingo">Domingo</option>
+                    </select>
+                </div>
+
+                <!-- Função/Instrumento Select -->
+                <div>
+                    <label for="role-select" class="block text-sm font-medium text-gray-700">Função/Instrumento</label>
+                    <select id="role-select" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-teal-500 focus:border-teal-500 sm:text-sm rounded-md shadow-sm"></select>
+                </div>
+
+                <!-- Nome do Membro Input -->
+                <div class="md:col-span-4 lg:col-span-1">
+                    <label for="member-name-input" class="block text-sm font-medium text-gray-700">Nome do Membro (Deixe vazio para remover)</label>
+                    <input type="text" id="member-name-input" placeholder="Ex: Ana Souza" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-teal-500 focus:border-teal-500 sm:text-sm">
+                </div>
+
+                <!-- Botão de Ação (Cor Principal: Teal-600/700) -->
+                <div class="md:col-span-4 flex justify-end">
+                    <button type="submit" id="submit-button" class="w-full md:w-auto px-6 py-2 border border-transparent text-base font-medium rounded-md shadow-md text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition duration-150 ease-in-out">
+                        Adicionar / Atualizar Escala
+                    </button>
+                </div>
+            </form>
+            <p id="form-message" class="mt-3 text-sm font-medium text-center hidden"></p>
+        </div>
+
+        <!-- TABELA DE ESCALAS -->
+        <h2 class="text-3xl font-bold text-gray-800 mb-6">Escala Atual</h2>
+        <div class="overflow-x-auto shadow-xl rounded-lg">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-teal-50">
+                    <tr>
+                        <!-- Cabeçalho (Cor Principal: Teal-700) -->
+                        <th class="px-6 py-3 text-left text-xs font-bold text-teal-700 uppercase tracking-wider">Ministério</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-teal-700 uppercase tracking-wider schedule-cell">Terça-feira</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-teal-700 uppercase tracking-wider schedule-cell">Quinta-feira</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-teal-700 uppercase tracking-wider schedule-cell">Domingo</th>
+                    </tr>
+                </thead>
+                <tbody id="schedule-body" class="bg-white divide-y divide-gray-200"></tbody>
+            </table>
+        </div>
+
+        <div id="loading" class="text-center p-8 text-lg font-semibold text-teal-500">Carregando escalas...</div>
+
+        <div id="error-log" class="mt-8 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg hidden">
+            <h3 class="font-bold">Erros de Conexão ou Dados:</h3>
+            <pre id="log-output" class="whitespace-pre-wrap text-sm mt-2"></pre>
+        </div>
+    </div>
+
+    <!-- Firebase + Lógica -->
+    <script type="module">
+        // --- Firebase SDKs ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+        import { 
+            getAuth, 
+            signInAnonymously, 
+            signInWithCustomToken, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            setDoc, 
+            onSnapshot, 
+            updateDoc, 
+            setLogLevel 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Configuração do Firebase (sua) ---
+        // AVISO: MANTIVE SUAS CHAVES AQUI, MAS LEMBRE-SE DE NUNCA AS COMPARTILHAR PUBLICAMENTE
+        const firebaseConfig = {
+          apiKey: "AIzaSyAFqicWfzj8exa0FHmXiHTu-HNV2I1CWrg",
+          authDomain: "organizador-de-escalar.firebaseapp.com",
+          projectId: "organizador-de-escalar",
+          storageBucket: "organizador-de-escalar.firebasestorage.app",
+          messagingSenderId: "120903297033",
+          appId: "1:120903297033:web:f761fa696864be51fcb0d8",
+          measurementId: "G-XVKCF7KM39"
+        };
+
+        // Inicialização
+        setLogLevel('Debug');
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = "organizador-de-escalar";
+
+        // --- Estruturas ---
+        const MINISTRY_ROLES = {
+            louvor: ['teclado', 'baixo', 'violao', 'bateria', 'guitarra', 'levita'],
+            som: ['projecao', 'mesa'],
+            midia: ['direcionamento', 'auxiliar']
+        };
+        const DAYS_MAP = { terca: 'Terça-feira', quinta: 'Quinta-feira', domingo: 'Domingo' };
+        const DAYS = Object.keys(DAYS_MAP);
+
+        function generateInitialScheduleData() {
+            const data = {};
+            Object.keys(MINISTRY_ROLES).forEach(ministry => {
+                data[ministry] = {};
+                DAYS.forEach(day => {
+                    data[ministry][day] = {};
+                    MINISTRY_ROLES[ministry].forEach(role => {
+                        data[ministry][day][role] = '—';
+                    });
+                });
+            });
+            return data;
+        }
+
+        const SCHEDULE_PATH = `artifacts/${appId}/public/data/scales/current_schedule`;
+        const initialScheduleData = generateInitialScheduleData();
+
+        let currentUserId = null;
+        const logOutput = document.getElementById('log-output');
+        const errorLog = document.getElementById('error-log');
+        const scheduleBody = document.getElementById('schedule-body');
+        const loadingIndicator = document.getElementById('loading');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const formMessage = document.getElementById('form-message');
+        const form = document.getElementById('update-form');
+        const ministrySelect = document.getElementById('ministry-select');
+        const roleSelect = document.getElementById('role-select');
+        
+        // Mapeamento para elementos do DOM que precisam do ID 'day-select'
+        const daySelect = document.getElementById('day-select');
+        const memberNameInput = document.getElementById('member-name-input');
+
+
+        function logError(message, error = null) {
+            console.error(message, error);
+            errorLog.classList.remove('hidden');
+            logOutput.textContent += `${new Date().toLocaleTimeString()} - ${message}\n`;
+            if (error) logOutput.textContent += `  Detalhes: ${error.message || error}\n`;
+        }
+
+        function updateRoleSelect() {
+            const selectedMinistry = ministrySelect.value;
+            const roles = MINISTRY_ROLES[selectedMinistry];
+            roleSelect.innerHTML = '';
+            if (roles) {
+                roles.forEach(role => {
+                    const opt = document.createElement('option');
+                    opt.value = role;
+                    opt.textContent = role.charAt(0).toUpperCase() + role.slice(1);
+                    roleSelect.appendChild(opt);
+                });
+            }
+        }
+
+        ministrySelect.addEventListener('change', updateRoleSelect);
+        updateRoleSelect();
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                userIdDisplay.innerHTML = `Conectado como: <span class="font-mono text-xs bg-green-100 p-1 rounded-sm">${currentUserId}</span>`;
+                listenToScheduleChanges();
+            } else {
+                try {
+                    // Tenta o login anônimo se não houver token
+                    if (typeof __initial_auth_token !== 'undefined') {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (err) {
+                    logError('Falha na autenticação do Firebase.', err);
+                    userIdDisplay.textContent = 'Erro de Conexão.';
+                }
+            }
+        });
+
+        function listenToScheduleChanges() {
+            const docRef = doc(db, SCHEDULE_PATH);
+            onSnapshot(docRef, (snap) => {
+                loadingIndicator.classList.add('hidden');
+                scheduleBody.innerHTML = '';
+                if (snap.exists()) renderSchedule(snap.data());
+                else initializeSchedule(docRef);
+            }, (err) => logError('Erro ao ouvir alterações:', err));
+        }
+
+        async function initializeSchedule(docRef) {
+            try { await setDoc(docRef, initialScheduleData); }
+            catch (err) { logError('Erro ao inicializar a escala:', err); }
+        }
+
+        function renderSchedule(schedule) {
+            const ministries = { louvor: 'Louvor', midia: 'Mídia', som: 'Som' };
+            Object.keys(ministries).forEach(min => {
+                const row = document.createElement('tr');
+                // Adiciona classe de hover para um visual mais agradável
+                row.classList.add('hover:bg-gray-50', 'transition', 'duration-100'); 
+                
+                let html = `<td class="px-6 py-4 text-sm font-bold text-gray-900 capitalize">${ministries[min]}</td>`;
+                
+                DAYS.forEach(day => {
+                    let cell = '';
+                    MINISTRY_ROLES[min].forEach(role => {
+                        const member = schedule[min]?.[day]?.[role] || '—';
+                        // Cor do texto alterada para Teal-700
+                        const color = member === '—' ? 'text-gray-400' : 'text-teal-700 font-semibold'; 
+                        cell += `<div class="flex flex-wrap text-sm mb-1"><span class="text-gray-500 mr-1">${role.charAt(0).toUpperCase()+role.slice(1)}:</span><span class="${color}">${member}</span></div>`;
+                    });
+                    html += `<td class="px-6 py-4 text-sm align-top schedule-cell">${cell}</td>`;
+                });
+                row.innerHTML = html;
+                scheduleBody.appendChild(row);
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUserId) {
+                formMessage.textContent = 'Erro: Usuário não autenticado. Tente recarregar.';
+                formMessage.classList.remove('hidden','text-green-600');
+                formMessage.classList.add('text-red-600');
+                return;
+            }
+            
+            const ministry = ministrySelect.value;
+            const day = daySelect.value;
+            const role = roleSelect.value;
+            let member = memberNameInput.value.trim() || '—';
+            
+            const docRef = doc(db, SCHEDULE_PATH);
+            
+            try {
+                // Usa a sintaxe de colchetes para criar o caminho dinâmico do campo
+                await updateDoc(docRef, { [`${ministry}.${day}.${role}`]: member }); 
+
+                formMessage.textContent = `Escala de ${role.charAt(0).toUpperCase()+role.slice(1)} (${ministry.charAt(0).toUpperCase()+ministry.slice(1)}) para ${DAYS_MAP[day]} atualizada!`;
+                formMessage.classList.remove('hidden','text-red-600');
+                formMessage.classList.add('text-green-600');
+                memberNameInput.value = '';
+            } catch (err) {
+                logError('Erro ao atualizar a escala. Verifique as Regras de Segurança!', err);
+                formMessage.textContent = 'Erro ao atualizar. Verifique o log de erros.';
+                formMessage.classList.remove('hidden','text-green-600');
+                formMessage.classList.add('text-red-600');
+            }
+            setTimeout(()=>formMessage.classList.add('hidden'),3000);
+        });
+    </script>
+</body>
+</html>
